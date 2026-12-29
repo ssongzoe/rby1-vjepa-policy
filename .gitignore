@@ -23,3 +23,20 @@ MUJOCO_LOG.TXT
 # Local environments and machine-specific recipe copies
 .venv/
 configs/*.local.env
+
+# RB-Y1 local training artifacts
+.venv/
+datasets/
+pretrained/
+checkpoints/
+outputs/
+cache/
+logs/
+wandb/
+__pycache__/
+*.pt
+*.safetensors
+*.bak
+.env
+.env.*
+*_dataset_stats.json

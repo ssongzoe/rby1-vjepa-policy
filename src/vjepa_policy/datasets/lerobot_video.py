@@ -274,8 +274,32 @@ class LeRobotClipDataset(BaseLeRobotDataset):
             *self.action_offsets,
             *self.state_offsets,
         )
-        episode_starts = self.episode_data_index["from"].tolist()
-        episode_ends = self.episode_data_index["to"].tolist()
+        if hasattr(self, "episode_data_index"):
+            # LeRobot 0.3.x compatibility.
+            episode_starts = self.episode_data_index["from"].tolist()
+            episode_ends = self.episode_data_index["to"].tolist()
+        else:
+            # LeRobot 0.7.x compatibility.
+            # Use local row positions in the selected dataset.
+            import numpy as np
+
+            episode_ids = np.asarray(
+                self.hf_dataset["episode_index"],
+                dtype=np.int64,
+            ).reshape(-1)
+
+            if len(episode_ids) == 0:
+                episode_starts = []
+                episode_ends = []
+            else:
+                boundaries = (
+                    np.flatnonzero(
+                        episode_ids[1:] != episode_ids[:-1]
+                    ) + 1
+                )
+
+                episode_starts = [0] + boundaries.tolist()
+                episode_ends = boundaries.tolist() + [len(episode_ids)]
         cumulative_sizes = []
         running = 0
         for start, end in zip(episode_starts, episode_ends, strict=True):

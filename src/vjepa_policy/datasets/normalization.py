@@ -7,7 +7,6 @@ import numpy as np
 import torch
 from lerobot.configs.types import FeatureType, NormalizationMode, PolicyFeature
 from lerobot.datasets.compute_stats import aggregate_stats
-from lerobot.datasets.utils import dataset_to_policy_features
 
 
 NORMALIZATION_MODES = {"MIN_MAX", "MEAN_STD", "IDENTITY", "QUANTILE"}
@@ -125,9 +124,16 @@ class ActionStateNormalizer:
                         f"Feature {key!r} shape mismatch: "
                         f"{first_features[key]['shape']} vs {meta.features[key]['shape']}"
                     )
-        features = dataset_to_policy_features(
-            {key: first_features[key] for key in (action_key, state_key)}
-        )
+        features = {
+            action_key: PolicyFeature(
+                type=FeatureType.ACTION,
+                shape=tuple(first_features[action_key]["shape"]),
+            ),
+            state_key: PolicyFeature(
+                type=FeatureType.STATE,
+                shape=tuple(first_features[state_key]["shape"]),
+            ),
+        }
         stats_inputs = []
         for meta in metadata:
             dataset_stats = {}

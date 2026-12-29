@@ -32,6 +32,18 @@ def _strip_prefix(state_dict, prefix="module.backbone."):
 
 def add_common_args(p):
     """Args shared by both the world-model and the policy training scripts."""
+    p.add_argument(
+        "--instruction-override",
+        type=str,
+        default=None,
+        help="Override the language instruction for all training samples.",
+    )
+    p.add_argument(
+        "--resize-mode",
+        choices=("stretch", "letterbox"),
+        default="stretch",
+        help="Video resize strategy.",
+    )
     # data
     p.add_argument(
         "--dataset-dirs",
@@ -341,7 +353,8 @@ def build_dataset_collator(args, action_chunk_size, layout=None):
     video_transform = VideoClipTransform(
         (args.crop_size // 2, args.crop_size // 2)
         if explicit_quadrant
-        else (args.crop_size, args.crop_size)
+        else (args.crop_size, args.crop_size),
+        resize_mode=getattr(args, "resize_mode", "stretch"),
     )
     if explicit_quadrant:
         view_combiner = QuadrantViewCombiner(
@@ -351,8 +364,19 @@ def build_dataset_collator(args, action_chunk_size, layout=None):
         view_combiner = "independent"
     else:
         view_combiner = "horizontal"
+    from vjepa_policy.datasets.prompts import DEFAULT_PROMPT
+
+    instruction_override = getattr(args, "instruction_override", None)
+
+    prompt_template = (
+        DEFAULT_PROMPT.format(task=instruction_override)
+        if instruction_override is not None
+        else DEFAULT_PROMPT
+    )
+
     dataset = LeRobotVideoDataset(
         dataset_dirs=args.dataset_dirs,
+        prompt_template=prompt_template,
         video_keys=camera_keys,
         num_frames=args.num_frames,
         past_frames=args.past_frames,
