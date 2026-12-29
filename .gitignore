@@ -26,7 +26,7 @@ configs/*.local.env
 
 # RB-Y1 local training artifacts
 .venv/
-datasets/
+/training_data/
 pretrained/
 checkpoints/
 outputs/
