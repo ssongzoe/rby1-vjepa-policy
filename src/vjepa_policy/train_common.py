@@ -31,6 +31,12 @@ def _strip_prefix(state_dict, prefix="module.backbone."):
 
 
 def add_common_args(p):
+    p.add_argument(
+        "--augmentation",
+        choices=["none", "prts", "rby1"],
+        default="none",
+        help="Temporally consistent video augmentation",
+    )
     """Args shared by both the world-model and the policy training scripts."""
     p.add_argument(
         "--instruction-override",
@@ -350,11 +356,38 @@ def build_dataset_collator(args, action_chunk_size, layout=None):
         bool(args.views) or (not args.camera_key and len(camera_keys) > 1)
     )
     independent_views = view_layout == "independent"
-    video_transform = VideoClipTransform(
+    transform_size = (
         (args.crop_size // 2, args.crop_size // 2)
         if explicit_quadrant
-        else (args.crop_size, args.crop_size),
-        resize_mode=getattr(args, "resize_mode", "stretch"),
+        else (args.crop_size, args.crop_size)
+    )
+
+    resize_mode = getattr(args, "resize_mode", "stretch")
+    augmentation = getattr(args, "augmentation", "none")
+
+    if augmentation == "none":
+        video_transform = VideoClipTransform(
+            transform_size,
+            resize_mode=resize_mode,
+        )
+    else:
+        from vjepa_policy.datasets.augmentation import (
+            AugmentedVideoClipTransform,
+        )
+
+        video_transform = AugmentedVideoClipTransform(
+            size=transform_size,
+            resize_mode=resize_mode,
+            mode=augmentation,
+            record_params=False,
+        )
+
+    print(
+        f"[augmentation] mode={augmentation}, "
+        f"transform={type(video_transform).__name__}, "
+        f"size={transform_size}, "
+        f"resize_mode={resize_mode}",
+        flush=True,
     )
     if explicit_quadrant:
         view_combiner = QuadrantViewCombiner(
